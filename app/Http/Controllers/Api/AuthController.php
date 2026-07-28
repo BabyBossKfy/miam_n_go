@@ -65,6 +65,49 @@ class AuthController extends Controller
         }
     }
 
+    public function registerAdmin(Request $request)
+    {
+        $setupKey = config('app.admin_setup_key');
+
+        if (empty($setupKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Création d’administrateur désactivée sur cet environnement.'
+            ], 403);
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:250',
+            'email' => 'required|email|max:250|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
+            'setup_key' => 'required|string',
+        ]);
+
+        if (!hash_equals($setupKey, $request->setup_key)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Clé de création invalide.'
+            ], 403);
+        }
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'role' => 'ADMIN',
+        ]);
+
+        $token = $user->createToken('miam-n-go-token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Administrateur créé avec succès',
+            'token_type' => 'Bearer',
+            'token' => $token,
+            'user' => $user,
+        ], 201);
+    }
+
     public function login(Request $request)
     {
         $request->validate([

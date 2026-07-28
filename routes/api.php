@@ -35,6 +35,7 @@ Route::get('/health', function () {
 */
 
 Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/register-admin', [AuthController::class, 'registerAdmin']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 
 Route::apiResource('categories', CategoryController::class)->only([
