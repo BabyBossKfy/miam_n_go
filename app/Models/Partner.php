@@ -17,11 +17,17 @@ class Partner extends Model
 
     protected $fillable = [
         'label_partners',
+        'image',
         'state',
         'created_by',
         'updated_by',
         'deleted_by',
     ];
+
+    public function getImageAttribute($value)
+    {
+        return $value ? \Storage::disk('public')->url($value) : null;
+    }
 
     public function users()
     {

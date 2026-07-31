@@ -92,6 +92,7 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'id_category' => 'required|exists:category,id_category',
             'id_partners' => 'required|exists:partners,id_partners',
+            'image' => 'sometimes|nullable|image|max:4096',
         ]);
 
         if ($user->role === 'PARTNER') {
@@ -107,8 +108,13 @@ class ProductController extends Controller
             }
         }
 
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('products', 'public')
+            : null;
+
         $product = Product::create([
             'label_products' => $request->label_products,
+            'image' => $imagePath,
             'price' => $request->price,
             'id_category' => $request->id_category,
             'id_partners' => $request->id_partners,
@@ -181,6 +187,7 @@ class ProductController extends Controller
             'id_category' => 'sometimes|required|exists:category,id_category',
             'id_partners' => 'sometimes|required|exists:partners,id_partners',
             'state' => 'sometimes|nullable|string|max:50',
+            'image' => 'sometimes|nullable|image|max:4096',
         ]);
 
         if ($user->role === 'PARTNER' && $request->has('id_partners')) {
@@ -196,8 +203,18 @@ class ProductController extends Controller
             }
         }
 
+        $imagePath = $product->getRawOriginal('image');
+
+        if ($request->hasFile('image')) {
+            if ($imagePath) {
+                \Storage::disk('public')->delete($imagePath);
+            }
+            $imagePath = $request->file('image')->store('products', 'public');
+        }
+
         $product->update([
             'label_products' => $request->label_products ?? $product->label_products,
+            'image' => $imagePath,
             'price' => $request->price ?? $product->price,
             'id_category' => $request->id_category ?? $product->id_category,
             'id_partners' => $request->id_partners ?? $product->id_partners,
