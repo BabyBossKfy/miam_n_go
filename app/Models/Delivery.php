@@ -11,14 +11,12 @@ class Delivery extends Model
 
     protected $table = 'delivery';
 
-    protected $primaryKey = 'id_delivery';
-
     protected $fillable = [
         'reference',
         'area_delivery',
         'status',
         'state',
-        'id_orders',
+        'order_id',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -26,11 +24,11 @@ class Delivery extends Model
 
     public function order()
     {
-        return $this->belongsTo(Order::class, 'id_orders', 'id_orders');
+        return $this->belongsTo(Order::class, 'order_id', 'id');
     }
 
     public function deliveryDetails()
     {
-        return $this->hasMany(DeliveryDetail::class, 'id_delivery', 'id_delivery');
+        return $this->hasMany(DeliveryDetail::class, 'delivery_id', 'id');
     }
 }

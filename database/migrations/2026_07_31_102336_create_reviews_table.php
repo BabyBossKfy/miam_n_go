@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('reviews', function (Blueprint $table) {
-            $table->bigIncrements('id_reviews');
+            $table->bigIncrements('id');
 
-            $table->unsignedBigInteger('id_customers');
-            $table->unsignedBigInteger('id_partners')->nullable();
+            $table->unsignedBigInteger('customer_id');
+            $table->unsignedBigInteger('partner_id')->nullable();
 
             $table->unsignedTinyInteger('rating');
             $table->text('comment')->nullable();
@@ -32,13 +32,13 @@ return new class extends Migration
             $table->softDeletes();
             $table->string('deleted_by', 50)->nullable();
 
-            $table->foreign('id_customers')
-                ->references('id_customers')
+            $table->foreign('customer_id')
+                ->references('id')
                 ->on('customers')
                 ->cascadeOnDelete();
 
-            $table->foreign('id_partners')
-                ->references('id_partners')
+            $table->foreign('partner_id')
+                ->references('id')
                 ->on('partners')
                 ->nullOnDelete();
         });

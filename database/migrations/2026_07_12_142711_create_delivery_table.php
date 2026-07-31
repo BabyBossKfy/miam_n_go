@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('delivery', function (Blueprint $table) {
-            $table->bigIncrements('id_delivery');
+            $table->bigIncrements('id');
 
             $table->string('reference', 250);
             $table->string('area_delivery', 250)->nullable();
@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('status', 50)->nullable();
             $table->string('state', 50)->nullable();
 
-            $table->unsignedBigInteger('id_orders');
+            $table->unsignedBigInteger('order_id');
 
             $table->timestamp('created_at')->nullable();
             $table->string('created_by', 250)->nullable();
@@ -28,8 +28,8 @@ return new class extends Migration
             $table->softDeletes();
             $table->string('deleted_by', 50)->nullable();
 
-            $table->foreign('id_orders')
-                ->references('id_orders')
+            $table->foreign('order_id')
+                ->references('id')
                 ->on('orders')
                 ->restrictOnDelete();
         });

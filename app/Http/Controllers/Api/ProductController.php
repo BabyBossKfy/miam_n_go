@@ -18,11 +18,11 @@ class ProductController extends Controller
             ->where('state', 'ACTIVE');
 
         if ($request->filled('partner_id')) {
-            $query->where('id_partners', $request->partner_id);
+            $query->where('partner_id', $request->partner_id);
         }
 
         if ($request->filled('category_id')) {
-            $query->where('id_category', $request->category_id);
+            $query->where('category_id', $request->category_id);
         }
 
         if ($request->has('is_special')) {
@@ -32,7 +32,7 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Liste des produits récupérée avec succès',
-            'data' => $query->get()
+            'data' => $query->get(),
         ]);
     }
 
@@ -45,10 +45,10 @@ class ProductController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -57,24 +57,24 @@ class ProductController extends Controller
 
         } elseif ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $products = Product::with('category', 'partner')
-                ->whereIn('id_partners', $partnerIds)
+                ->whereIn('partner_id', $partnerIds)
                 ->get();
 
         } else {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Réservé aux partenaires ou administrateurs.'
+                'message' => 'Accès refusé. Réservé aux partenaires ou administrateurs.',
             ], 403);
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Liste des produits utilisateur récupérée avec succès',
-            'data' => $products
+            'data' => $products,
         ]);
     }
 
@@ -87,38 +87,38 @@ class ProductController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
-        if (!in_array($user->role, ['ADMIN', 'PARTNER'])) {
+        if (! in_array($user->role, ['ADMIN', 'PARTNER'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Vous n’avez pas le droit de créer un produit.'
+                'message' => 'Accès refusé. Vous n’avez pas le droit de créer un produit.',
             ], 403);
         }
 
         $request->validate([
             'label_products' => 'required|string|max:250',
             'price' => 'required|numeric|min:0',
-            'id_category' => 'required|exists:category,id_category',
-            'id_partners' => 'required|exists:partners,id_partners',
+            'category_id' => 'required|exists:category,id',
+            'partner_id' => 'required|exists:partners,id',
             'image' => 'sometimes|nullable|image|max:4096',
             'is_special' => 'sometimes|boolean',
         ]);
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
-            if (!in_array((int) $request->id_partners, $partnerIds)) {
+            if (! in_array((int) $request->partner_id, $partnerIds)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès refusé. Vous ne pouvez créer un produit que pour votre propre partenaire.'
+                    'message' => 'Accès refusé. Vous ne pouvez créer un produit que pour votre propre partenaire.',
                 ], 403);
             }
         }
@@ -132,8 +132,8 @@ class ProductController extends Controller
             'image' => $imagePath,
             'price' => $request->price,
             'is_special' => $request->boolean('is_special'),
-            'id_category' => $request->id_category,
-            'id_partners' => $request->id_partners,
+            'category_id' => $request->category_id,
+            'partner_id' => $request->partner_id,
             'state' => $request->state ?? 'ACTIVE',
             'created_by' => $request->created_by ?? $user->email,
         ]);
@@ -141,7 +141,7 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Produit créé avec succès',
-            'data' => $product
+            'data' => $product,
         ], 201);
     }
 
@@ -155,7 +155,7 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Produit récupéré avec succès',
-            'data' => $product
+            'data' => $product,
         ]);
     }
 
@@ -168,17 +168,17 @@ class ProductController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
-        if (!in_array($user->role, ['ADMIN', 'PARTNER'])) {
+        if (! in_array($user->role, ['ADMIN', 'PARTNER'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Vous n’avez pas le droit de modifier un produit.'
+                'message' => 'Accès refusé. Vous n’avez pas le droit de modifier un produit.',
             ], 403);
         }
 
@@ -186,13 +186,13 @@ class ProductController extends Controller
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
-            if (!in_array((int) $product->id_partners, $partnerIds)) {
+            if (! in_array((int) $product->partner_id, $partnerIds)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès refusé. Ce produit ne vous appartient pas.'
+                    'message' => 'Accès refusé. Ce produit ne vous appartient pas.',
                 ], 403);
             }
         }
@@ -200,22 +200,22 @@ class ProductController extends Controller
         $request->validate([
             'label_products' => 'sometimes|required|string|max:250',
             'price' => 'sometimes|required|numeric|min:0',
-            'id_category' => 'sometimes|required|exists:category,id_category',
-            'id_partners' => 'sometimes|required|exists:partners,id_partners',
+            'category_id' => 'sometimes|required|exists:category,id',
+            'partner_id' => 'sometimes|required|exists:partners,id',
             'state' => 'sometimes|nullable|string|max:50',
             'image' => 'sometimes|nullable|image|max:4096',
             'is_special' => 'sometimes|boolean',
         ]);
 
-        if ($user->role === 'PARTNER' && $request->has('id_partners')) {
+        if ($user->role === 'PARTNER' && $request->has('partner_id')) {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
-            if (!in_array((int) $request->id_partners, $partnerIds)) {
+            if (! in_array((int) $request->partner_id, $partnerIds)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès refusé. Vous ne pouvez pas affecter ce produit à un autre partenaire.'
+                    'message' => 'Accès refusé. Vous ne pouvez pas affecter ce produit à un autre partenaire.',
                 ], 403);
             }
         }
@@ -234,8 +234,8 @@ class ProductController extends Controller
             'image' => $imagePath,
             'price' => $request->price ?? $product->price,
             'is_special' => $request->has('is_special') ? $request->boolean('is_special') : $product->is_special,
-            'id_category' => $request->id_category ?? $product->id_category,
-            'id_partners' => $request->id_partners ?? $product->id_partners,
+            'category_id' => $request->category_id ?? $product->category_id,
+            'partner_id' => $request->partner_id ?? $product->partner_id,
             'state' => $request->state ?? $product->state,
             'updated_by' => $request->updated_by ?? $user->email,
         ]);
@@ -243,7 +243,7 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Produit mis à jour avec succès',
-            'data' => $product
+            'data' => $product,
         ]);
     }
 
@@ -256,17 +256,17 @@ class ProductController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
-        if (!in_array($user->role, ['ADMIN', 'PARTNER'])) {
+        if (! in_array($user->role, ['ADMIN', 'PARTNER'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Vous n’avez pas le droit de supprimer un produit.'
+                'message' => 'Accès refusé. Vous n’avez pas le droit de supprimer un produit.',
             ], 403);
         }
 
@@ -274,13 +274,13 @@ class ProductController extends Controller
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
-            if (!in_array((int) $product->id_partners, $partnerIds)) {
+            if (! in_array((int) $product->partner_id, $partnerIds)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès refusé. Ce produit ne vous appartient pas.'
+                    'message' => 'Accès refusé. Ce produit ne vous appartient pas.',
                 ], 403);
             }
         }
@@ -293,7 +293,7 @@ class ProductController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Produit supprimé avec succès'
+            'message' => 'Produit supprimé avec succès',
         ]);
     }
 }

@@ -9,10 +9,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('order_details', function (Blueprint $table) {
-            $table->bigIncrements('id_order_details');
+            $table->bigIncrements('id');
 
-            $table->unsignedBigInteger('id_orders');
-            $table->unsignedBigInteger('id_products');
+            $table->unsignedBigInteger('order_id');
+            $table->unsignedBigInteger('product_id');
 
             $table->integer('quantity')->default(1);
             $table->decimal('unit_price', 15, 2)->default(0);
@@ -32,13 +32,13 @@ return new class extends Migration
             $table->softDeletes();
             $table->string('deleted_by', 50)->nullable();
 
-            $table->foreign('id_orders')
-                ->references('id_orders')
+            $table->foreign('order_id')
+                ->references('id')
                 ->on('orders')
                 ->restrictOnDelete();
 
-            $table->foreign('id_products')
-                ->references('id_products')
+            $table->foreign('product_id')
+                ->references('id')
                 ->on('products')
                 ->restrictOnDelete();
         });

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Delivery;
 use App\Models\DeliveryDetail;
 use App\Models\Order;
-use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,10 +22,10 @@ class DeliveryController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -33,42 +33,42 @@ class DeliveryController extends Controller
             $deliveries = Delivery::with([
                 'order.customer.user',
                 'order.orderDetails.product.partner',
-                'deliveryDetails'
+                'deliveryDetails',
             ])->get();
 
         } elseif ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $deliveries = Delivery::with([
                 'order.customer.user',
                 'order.orderDetails.product.partner',
-                'deliveryDetails'
+                'deliveryDetails',
             ])
-            ->whereHas('order.orderDetails.product', function ($query) use ($partnerIds) {
-                $query->whereIn('id_partners', $partnerIds);
-            })
-            ->get();
+                ->whereHas('order.orderDetails.product', function ($query) use ($partnerIds) {
+                    $query->whereIn('partner_id', $partnerIds);
+                })
+                ->get();
 
         } else {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
             $deliveries = Delivery::with([
                 'order.customer.user',
                 'order.orderDetails.product.partner',
-                'deliveryDetails'
+                'deliveryDetails',
             ])
-            ->whereHas('order', function ($query) use ($customer) {
-                $query->where('id_customers', $customer->id_customers);
-            })
-            ->get();
+                ->whereHas('order', function ($query) use ($customer) {
+                    $query->where('customer_id', $customer->id);
+                })
+                ->get();
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Liste des livraisons récupérée avec succès',
-            'data' => $deliveries
+            'data' => $deliveries,
         ]);
     }
 
@@ -80,22 +80,22 @@ class DeliveryController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut créer une livraison.'
+                'message' => 'Accès refusé. Seul un administrateur peut créer une livraison.',
             ], 403);
         }
 
         $request->validate([
-            'id_orders' => 'required|exists:orders,id_orders',
+            'order_id' => 'required|exists:orders,id',
             'area_delivery' => 'required|string|max:250',
             'status' => 'nullable|string|max:50',
         ]);
@@ -104,9 +104,9 @@ class DeliveryController extends Controller
             DB::beginTransaction();
 
             $order = Order::with('orderDetails.product')
-                ->findOrFail($request->id_orders);
+                ->findOrFail($request->order_id);
 
-            $reference = 'LIV-' . date('YmdHis');
+            $reference = 'LIV-'.date('YmdHis');
             $deliveryStatus = strtoupper($request->status ?? 'PENDING');
 
             $delivery = Delivery::create([
@@ -114,13 +114,13 @@ class DeliveryController extends Controller
                 'area_delivery' => $request->area_delivery,
                 'status' => $deliveryStatus,
                 'state' => 'ACTIVE',
-                'id_orders' => $order->id_orders,
+                'order_id' => $order->id,
                 'created_by' => $user->email,
             ]);
 
             foreach ($order->orderDetails as $detail) {
                 DeliveryDetail::create([
-                    'id_delivery' => $delivery->id_delivery,
+                    'delivery_id' => $delivery->id,
                     'product' => $detail->product->label_products ?? 'Produit inconnu',
                     'status' => $deliveryStatus,
                     'state' => 'ACTIVE',
@@ -138,13 +138,13 @@ class DeliveryController extends Controller
             $delivery->load([
                 'order.customer.user',
                 'order.orderDetails.product.partner',
-                'deliveryDetails'
+                'deliveryDetails',
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Livraison créée avec succès',
-                'data' => $delivery
+                'data' => $delivery,
             ], 201);
 
         } catch (\Exception $e) {
@@ -153,7 +153,7 @@ class DeliveryController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la création de la livraison',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -165,72 +165,72 @@ class DeliveryController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         $delivery = Delivery::with([
             'order.customer.user',
             'order.orderDetails.product.partner',
-            'deliveryDetails'
+            'deliveryDetails',
         ])->findOrFail($id);
 
         if ($user->role === 'ADMIN') {
             return response()->json([
                 'success' => true,
                 'message' => 'Livraison récupérée avec succès',
-                'data' => $delivery
+                'data' => $delivery,
             ]);
         }
 
         if ($user->role === 'CUSTOMER') {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
-            if ((int) $delivery->order->id_customers !== (int) $customer->id_customers) {
+            if ((int) $delivery->order->customer_id !== (int) $customer->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à cette livraison.'
+                    'message' => 'Accès interdit à cette livraison.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Livraison récupérée avec succès',
-                'data' => $delivery
+                'data' => $delivery,
             ]);
         }
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $hasPartnerProduct = $delivery->order->orderDetails
                 ->contains(function ($detail) use ($partnerIds) {
                     return $detail->product
-                        && in_array((int) $detail->product->id_partners, $partnerIds);
+                        && in_array((int) $detail->product->partner_id, $partnerIds);
                 });
 
-            if (!$hasPartnerProduct) {
+            if (! $hasPartnerProduct) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à cette livraison.'
+                    'message' => 'Accès interdit à cette livraison.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Livraison récupérée avec succès',
-                'data' => $delivery
+                'data' => $delivery,
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Rôle utilisateur non autorisé.'
+            'message' => 'Rôle utilisateur non autorisé.',
         ], 403);
     }
 
@@ -243,39 +243,39 @@ class DeliveryController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role === 'CUSTOMER') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Un client ne peut pas modifier une livraison.'
+                'message' => 'Accès refusé. Un client ne peut pas modifier une livraison.',
             ], 403);
         }
 
         $delivery = Delivery::with([
-            'order.orderDetails.product'
+            'order.orderDetails.product',
         ])->findOrFail($id);
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $hasPartnerProduct = $delivery->order->orderDetails
                 ->contains(function ($detail) use ($partnerIds) {
                     return $detail->product
-                        && in_array((int) $detail->product->id_partners, $partnerIds);
+                        && in_array((int) $detail->product->partner_id, $partnerIds);
                 });
 
-            if (!$hasPartnerProduct) {
+            if (! $hasPartnerProduct) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit. Cette livraison ne concerne pas votre partenaire.'
+                    'message' => 'Accès interdit. Cette livraison ne concerne pas votre partenaire.',
                 ], 403);
             }
 
@@ -309,14 +309,14 @@ class DeliveryController extends Controller
                 'updated_by' => $user->email,
             ]);
 
-            DeliveryDetail::where('id_delivery', $delivery->id_delivery)
+            DeliveryDetail::where('delivery_id', $delivery->id)
                 ->update([
                     'status' => $newStatus,
                     'updated_by' => $user->email,
                     'updated_at' => now(),
                 ]);
 
-            $order = Order::find($delivery->id_orders);
+            $order = Order::find($delivery->order_id);
 
             if ($order) {
                 $order->update([
@@ -330,13 +330,13 @@ class DeliveryController extends Controller
             $delivery->load([
                 'order.customer.user',
                 'order.orderDetails.product.partner',
-                'deliveryDetails'
+                'deliveryDetails',
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Livraison mise à jour avec succès',
-                'data' => $delivery
+                'data' => $delivery,
             ]);
 
         } catch (\Exception $e) {
@@ -345,7 +345,7 @@ class DeliveryController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la mise à jour de la livraison',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -358,17 +358,17 @@ class DeliveryController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut supprimer une livraison.'
+                'message' => 'Accès refusé. Seul un administrateur peut supprimer une livraison.',
             ], 403);
         }
 
@@ -382,7 +382,7 @@ class DeliveryController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Livraison supprimée avec succès'
+            'message' => 'Livraison supprimée avec succès',
         ]);
     }
 }

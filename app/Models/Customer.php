@@ -4,8 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\User;
-use App\Models\Order;
 
 class Customer extends Model
 {
@@ -13,10 +11,8 @@ class Customer extends Model
 
     protected $table = 'customers';
 
-    protected $primaryKey = 'id_customers';
-
     protected $fillable = [
-        'id_users',
+        'user_id',
         'first_name_customers',
         'last_name_customers',
         'phone_customers',
@@ -29,11 +25,11 @@ class Customer extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'id_users', 'id');
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     public function orders()
     {
-        return $this->hasMany(Order::class, 'id_customers', 'id_customers');
+        return $this->hasMany(Order::class, 'customer_id', 'id');
     }
 }

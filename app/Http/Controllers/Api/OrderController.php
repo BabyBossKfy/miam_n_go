@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Product;
-use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,10 +22,10 @@ class OrderController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -34,87 +34,87 @@ class OrderController extends Controller
                 'customer.user',
                 'orderDetails.product.partner',
                 'payments',
-                'deliveries'
+                'deliveries',
             ])->get();
 
         } elseif ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $orders = Order::with([
                 'customer.user',
                 'orderDetails.product.partner',
                 'payments',
-                'deliveries'
+                'deliveries',
             ])
-            ->whereHas('orderDetails.product', function ($query) use ($partnerIds) {
-                $query->whereIn('id_partners', $partnerIds);
-            })
-            ->get();
+                ->whereHas('orderDetails.product', function ($query) use ($partnerIds) {
+                    $query->whereIn('partner_id', $partnerIds);
+                })
+                ->get();
 
         } else {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
             $orders = Order::with([
                 'customer.user',
                 'orderDetails.product.partner',
                 'payments',
-                'deliveries'
+                'deliveries',
             ])
-            ->where('id_customers', $customer->id_customers)
-            ->get();
+                ->where('customer_id', $customer->id)
+                ->get();
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Liste des commandes récupérée avec succès',
-            'data' => $orders
+            'data' => $orders,
         ]);
     }
 
     /**
      * Création d'une commande.
      * CUSTOMER : commande automatiquement liée au client connecté
-     * ADMIN    : peut créer pour un client donné via id_customers
+     * ADMIN    : peut créer pour un client donné via customer_id
      * PARTNER  : non autorisé à créer une commande client
      */
     public function store(Request $request)
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role === 'PARTNER') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Un partenaire ne peut pas créer une commande client.'
+                'message' => 'Accès refusé. Un partenaire ne peut pas créer une commande client.',
             ], 403);
         }
 
         if ($user->role === 'ADMIN') {
             $request->validate([
-                'id_customers' => 'required|exists:customers,id_customers',
+                'customer_id' => 'required|exists:customers,id',
                 'products' => 'required|array|min:1',
-                'products.*.id_products' => 'required|exists:products,id_products',
+                'products.*.product_id' => 'required|exists:products,id',
                 'products.*.quantity' => 'required|integer|min:1',
             ]);
 
-            $customer = Customer::findOrFail($request->id_customers);
+            $customer = Customer::findOrFail($request->customer_id);
 
         } else {
             $request->validate([
                 'products' => 'required|array|min:1',
-                'products.*.id_products' => 'required|exists:products,id_products',
+                'products.*.product_id' => 'required|exists:products,id',
                 'products.*.quantity' => 'required|integer|min:1',
             ]);
 
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
         }
 
         try {
@@ -124,7 +124,7 @@ class OrderController extends Controller
             $orderItems = [];
 
             foreach ($request->products as $item) {
-                $product = Product::findOrFail($item['id_products']);
+                $product = Product::findOrFail($item['product_id']);
 
                 $quantity = $item['quantity'];
                 $unitPrice = $product->price;
@@ -140,7 +140,7 @@ class OrderController extends Controller
                 ];
             }
 
-            $reference = 'CMD-' . date('YmdHis');
+            $reference = 'CMD-'.date('YmdHis');
 
             $order = Order::create([
                 'reference' => $reference,
@@ -149,14 +149,14 @@ class OrderController extends Controller
                 'status_delivery' => 'PENDING',
                 'status_payment' => 'PENDING',
                 'state' => 'ACTIVE',
-                'id_customers' => $customer->id_customers,
+                'customer_id' => $customer->id,
                 'created_by' => $user->email,
             ]);
 
             foreach ($orderItems as $item) {
                 OrderDetail::create([
-                    'id_orders' => $order->id_orders,
-                    'id_products' => $item['product']->id_products,
+                    'order_id' => $order->id,
+                    'product_id' => $item['product']->id,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'total_price' => $item['total_price'],
@@ -174,13 +174,13 @@ class OrderController extends Controller
                 'customer.user',
                 'orderDetails.product.partner',
                 'payments',
-                'deliveries'
+                'deliveries',
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Commande créée avec succès',
-                'data' => $order
+                'data' => $order,
             ], 201);
 
         } catch (\Exception $e) {
@@ -189,7 +189,7 @@ class OrderController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la création de la commande',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -201,10 +201,10 @@ class OrderController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -212,55 +212,55 @@ class OrderController extends Controller
             'customer.user',
             'orderDetails.product.partner',
             'payments',
-            'deliveries'
+            'deliveries',
         ])->findOrFail($id);
 
         if ($user->role === 'ADMIN') {
             return response()->json([
                 'success' => true,
                 'message' => 'Commande récupérée avec succès',
-                'data' => $order
+                'data' => $order,
             ]);
         }
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $hasPartnerProduct = $order->orderDetails
                 ->contains(function ($detail) use ($partnerIds) {
                     return $detail->product
-                        && in_array((int) $detail->product->id_partners, $partnerIds);
+                        && in_array((int) $detail->product->partner_id, $partnerIds);
                 });
 
-            if (!$hasPartnerProduct) {
+            if (! $hasPartnerProduct) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à cette commande.'
+                    'message' => 'Accès interdit à cette commande.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Commande récupérée avec succès',
-                'data' => $order
+                'data' => $order,
             ]);
         }
 
-        $customer = Customer::where('id_users', $user->id)->firstOrFail();
+        $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
-        if ((int) $order->id_customers !== (int) $customer->id_customers) {
+        if ((int) $order->customer_id !== (int) $customer->id) {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès interdit à cette commande.'
+                'message' => 'Accès interdit à cette commande.',
             ], 403);
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Commande récupérée avec succès',
-            'data' => $order
+            'data' => $order,
         ]);
     }
 
@@ -274,10 +274,10 @@ class OrderController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -286,25 +286,25 @@ class OrderController extends Controller
         if ($user->role === 'CUSTOMER') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Un client ne peut pas modifier directement une commande.'
+                'message' => 'Accès refusé. Un client ne peut pas modifier directement une commande.',
             ], 403);
         }
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $hasPartnerProduct = $order->orderDetails
                 ->contains(function ($detail) use ($partnerIds) {
                     return $detail->product
-                        && in_array((int) $detail->product->id_partners, $partnerIds);
+                        && in_array((int) $detail->product->partner_id, $partnerIds);
                 });
 
-            if (!$hasPartnerProduct) {
+            if (! $hasPartnerProduct) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit. Cette commande ne concerne pas votre partenaire.'
+                    'message' => 'Accès interdit. Cette commande ne concerne pas votre partenaire.',
                 ], 403);
             }
 
@@ -320,7 +320,7 @@ class OrderController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Statut de commande mis à jour avec succès',
-                'data' => $order
+                'data' => $order,
             ]);
         }
 
@@ -342,7 +342,7 @@ class OrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Commande mise à jour avec succès',
-            'data' => $order
+            'data' => $order,
         ]);
     }
 
@@ -354,17 +354,17 @@ class OrderController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut supprimer une commande.'
+                'message' => 'Accès refusé. Seul un administrateur peut supprimer une commande.',
             ], 403);
         }
 
@@ -378,7 +378,7 @@ class OrderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Commande supprimée avec succès'
+            'message' => 'Commande supprimée avec succès',
         ]);
     }
 }

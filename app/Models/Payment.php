@@ -11,8 +11,6 @@ class Payment extends Model
 
     protected $table = 'payment';
 
-    protected $primaryKey = 'id_payment';
-
     protected $fillable = [
         'reference',
         'transaction',
@@ -23,7 +21,7 @@ class Payment extends Model
         'status_transaction',
         'status',
         'state',
-        'id_orders',
+        'order_id',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -31,6 +29,6 @@ class Payment extends Model
 
     public function order()
     {
-        return $this->belongsTo(Order::class, 'id_orders', 'id_orders');
+        return $this->belongsTo(Order::class, 'order_id', 'id');
     }
 }

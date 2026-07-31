@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Payment;
-use App\Models\Order;
 use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -21,50 +21,50 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role === 'ADMIN') {
             $payments = Payment::with([
                 'order.customer.user',
-                'order.orderDetails.product.partner'
+                'order.orderDetails.product.partner',
             ])->get();
 
         } elseif ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $payments = Payment::with([
                 'order.customer.user',
-                'order.orderDetails.product.partner'
+                'order.orderDetails.product.partner',
             ])
-            ->whereHas('order.orderDetails.product', function ($query) use ($partnerIds) {
-                $query->whereIn('id_partners', $partnerIds);
-            })
-            ->get();
+                ->whereHas('order.orderDetails.product', function ($query) use ($partnerIds) {
+                    $query->whereIn('partner_id', $partnerIds);
+                })
+                ->get();
 
         } else {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
             $payments = Payment::with([
                 'order.customer.user',
-                'order.orderDetails.product.partner'
+                'order.orderDetails.product.partner',
             ])
-            ->whereHas('order', function ($query) use ($customer) {
-                $query->where('id_customers', $customer->id_customers);
-            })
-            ->get();
+                ->whereHas('order', function ($query) use ($customer) {
+                    $query->where('customer_id', $customer->id);
+                })
+                ->get();
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Liste des paiements récupérée avec succès',
-            'data' => $payments
+            'data' => $payments,
         ]);
     }
 
@@ -78,22 +78,22 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role === 'PARTNER') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Un partenaire ne peut pas créer un paiement.'
+                'message' => 'Accès refusé. Un partenaire ne peut pas créer un paiement.',
             ], 403);
         }
 
         $request->validate([
-            'id_orders' => 'required|exists:orders,id_orders',
+            'order_id' => 'required|exists:orders,id',
             'type' => 'required|string|max:250',
             'phone_payment' => 'nullable|string|max:50',
             'transaction' => 'nullable|string|max:250',
@@ -103,15 +103,15 @@ class PaymentController extends Controller
         ]);
 
         $order = Order::with('customer')
-            ->findOrFail($request->id_orders);
+            ->findOrFail($request->order_id);
 
         if ($user->role === 'CUSTOMER') {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
-            if ((int) $order->id_customers !== (int) $customer->id_customers) {
+            if ((int) $order->customer_id !== (int) $customer->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit. Vous ne pouvez payer que vos propres commandes.'
+                    'message' => 'Accès interdit. Vous ne pouvez payer que vos propres commandes.',
                 ], 403);
             }
         }
@@ -119,7 +119,7 @@ class PaymentController extends Controller
         try {
             DB::beginTransaction();
 
-            $reference = 'PAY-' . date('YmdHis');
+            $reference = 'PAY-'.date('YmdHis');
 
             $statusTransaction = strtoupper($request->status_transaction);
 
@@ -144,7 +144,7 @@ class PaymentController extends Controller
                 'status_transaction' => $statusTransaction,
                 'status' => $paymentStatus,
                 'state' => 'ACTIVE',
-                'id_orders' => $order->id_orders,
+                'order_id' => $order->id,
                 'created_by' => $user->email,
             ]);
 
@@ -157,13 +157,13 @@ class PaymentController extends Controller
 
             $payment->load([
                 'order.customer.user',
-                'order.orderDetails.product.partner'
+                'order.orderDetails.product.partner',
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Paiement enregistré avec succès',
-                'data' => $payment
+                'data' => $payment,
             ], 201);
 
         } catch (\Exception $e) {
@@ -172,7 +172,7 @@ class PaymentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de l’enregistrement du paiement',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -184,71 +184,71 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         $payment = Payment::with([
             'order.customer.user',
-            'order.orderDetails.product.partner'
+            'order.orderDetails.product.partner',
         ])->findOrFail($id);
 
         if ($user->role === 'ADMIN') {
             return response()->json([
                 'success' => true,
                 'message' => 'Paiement récupéré avec succès',
-                'data' => $payment
+                'data' => $payment,
             ]);
         }
 
         if ($user->role === 'CUSTOMER') {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
-            if ((int) $payment->order->id_customers !== (int) $customer->id_customers) {
+            if ((int) $payment->order->customer_id !== (int) $customer->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à ce paiement.'
+                    'message' => 'Accès interdit à ce paiement.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Paiement récupéré avec succès',
-                'data' => $payment
+                'data' => $payment,
             ]);
         }
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $hasPartnerProduct = $payment->order->orderDetails
                 ->contains(function ($detail) use ($partnerIds) {
                     return $detail->product
-                        && in_array((int) $detail->product->id_partners, $partnerIds);
+                        && in_array((int) $detail->product->partner_id, $partnerIds);
                 });
 
-            if (!$hasPartnerProduct) {
+            if (! $hasPartnerProduct) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à ce paiement.'
+                    'message' => 'Accès interdit à ce paiement.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Paiement récupéré avec succès',
-                'data' => $payment
+                'data' => $payment,
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Rôle utilisateur non autorisé.'
+            'message' => 'Rôle utilisateur non autorisé.',
         ], 403);
     }
 
@@ -260,17 +260,17 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut modifier un paiement.'
+                'message' => 'Accès refusé. Seul un administrateur peut modifier un paiement.',
             ], 403);
         }
 
@@ -306,7 +306,7 @@ class PaymentController extends Controller
                 'updated_by' => $user->email,
             ]);
 
-            $order = Order::find($payment->id_orders);
+            $order = Order::find($payment->order_id);
 
             if ($order && $request->status) {
                 $order->update([
@@ -319,13 +319,13 @@ class PaymentController extends Controller
 
             $payment->load([
                 'order.customer.user',
-                'order.orderDetails.product.partner'
+                'order.orderDetails.product.partner',
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Paiement mis à jour avec succès',
-                'data' => $payment
+                'data' => $payment,
             ]);
 
         } catch (\Exception $e) {
@@ -334,7 +334,7 @@ class PaymentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la mise à jour du paiement',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -347,17 +347,17 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut supprimer un paiement.'
+                'message' => 'Accès refusé. Seul un administrateur peut supprimer un paiement.',
             ], 403);
         }
 
@@ -371,7 +371,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Paiement supprimé avec succès'
+            'message' => 'Paiement supprimé avec succès',
         ]);
     }
 }

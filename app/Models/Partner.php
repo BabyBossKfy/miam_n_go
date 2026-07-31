@@ -2,20 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\Concerns\HasSlug;
-use App\Models\Product;
-use App\Models\User;
 
 class Partner extends Model
 {
-    use SoftDeletes;
     use HasSlug;
+    use SoftDeletes;
 
     protected $table = 'partners';
-
-    protected $primaryKey = 'id_partners';
 
     protected $fillable = [
         'label_partners',
@@ -42,14 +38,13 @@ class Partner extends Model
         return $this->belongsToMany(
             User::class,
             'partner_users',
-            'id_partners',
-            'id_users'
+            'partner_id',
+            'user_id'
         );
-    }    
-    
-    public function products()
-    {
-        return $this->hasMany(Product::class, 'id_partners', 'id_partners');
     }
 
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'partner_id', 'id');
+    }
 }

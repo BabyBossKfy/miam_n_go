@@ -18,10 +18,10 @@ class CustomerController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -30,40 +30,40 @@ class CustomerController extends Controller
                 'user',
                 'orders.orderDetails.product.partner',
                 'orders.payments',
-                'orders.deliveries'
+                'orders.deliveries',
             ])->get();
 
         } elseif ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $customers = Customer::with([
                 'user',
                 'orders.orderDetails.product.partner',
                 'orders.payments',
-                'orders.deliveries'
+                'orders.deliveries',
             ])
-            ->whereHas('orders.orderDetails.product', function ($query) use ($partnerIds) {
-                $query->whereIn('id_partners', $partnerIds);
-            })
-            ->get();
+                ->whereHas('orders.orderDetails.product', function ($query) use ($partnerIds) {
+                    $query->whereIn('partner_id', $partnerIds);
+                })
+                ->get();
 
         } else {
             $customers = Customer::with([
                 'user',
                 'orders.orderDetails.product.partner',
                 'orders.payments',
-                'orders.deliveries'
+                'orders.deliveries',
             ])
-            ->where('id_users', $user->id)
-            ->get();
+                ->where('user_id', $user->id)
+                ->get();
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Liste des clients récupérée avec succès',
-            'data' => $customers
+            'data' => $customers,
         ]);
     }
 
@@ -76,22 +76,22 @@ class CustomerController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut créer un client depuis cette route. Utilisez /api/auth/register pour une inscription client.'
+                'message' => 'Accès refusé. Seul un administrateur peut créer un client depuis cette route. Utilisez /api/auth/register pour une inscription client.',
             ], 403);
         }
 
         $request->validate([
-            'id_users' => 'nullable|exists:users,id',
+            'user_id' => 'nullable|exists:users,id',
             'first_name_customers' => 'required|string|max:250',
             'last_name_customers' => 'required|string|max:250',
             'phone_customers' => 'required|string|max:250',
@@ -100,7 +100,7 @@ class CustomerController extends Controller
         ]);
 
         $customer = Customer::create([
-            'id_users' => $request->id_users,
+            'user_id' => $request->user_id,
             'first_name_customers' => $request->first_name_customers,
             'last_name_customers' => $request->last_name_customers,
             'phone_customers' => $request->phone_customers,
@@ -112,7 +112,7 @@ class CustomerController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Client créé avec succès',
-            'data' => $customer
+            'data' => $customer,
         ], 201);
     }
 
@@ -126,10 +126,10 @@ class CustomerController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -137,35 +137,35 @@ class CustomerController extends Controller
             'user',
             'orders.orderDetails.product.partner',
             'orders.payments',
-            'orders.deliveries'
+            'orders.deliveries',
         ])->findOrFail($id);
 
         if ($user->role === 'ADMIN') {
             return response()->json([
                 'success' => true,
                 'message' => 'Client récupéré avec succès',
-                'data' => $customer
+                'data' => $customer,
             ]);
         }
 
         if ($user->role === 'CUSTOMER') {
-            if ((int) $customer->id_users !== (int) $user->id) {
+            if ((int) $customer->user_id !== (int) $user->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à ce profil client.'
+                    'message' => 'Accès interdit à ce profil client.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Client récupéré avec succès',
-                'data' => $customer
+                'data' => $customer,
             ]);
         }
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
-                ->pluck('partners.id_partners')
+                ->pluck('partners.id')
                 ->toArray();
 
             $hasOrderForPartner = $customer->orders
@@ -173,27 +173,27 @@ class CustomerController extends Controller
                     return $order->orderDetails
                         ->contains(function ($detail) use ($partnerIds) {
                             return $detail->product
-                                && in_array((int) $detail->product->id_partners, $partnerIds);
+                                && in_array((int) $detail->product->partner_id, $partnerIds);
                         });
                 });
 
-            if (!$hasOrderForPartner) {
+            if (! $hasOrderForPartner) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit à ce client.'
+                    'message' => 'Accès interdit à ce client.',
                 ], 403);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Client récupéré avec succès',
-                'data' => $customer
+                'data' => $customer,
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Rôle utilisateur non autorisé.'
+            'message' => 'Rôle utilisateur non autorisé.',
         ], 403);
     }
 
@@ -207,10 +207,10 @@ class CustomerController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -219,23 +219,23 @@ class CustomerController extends Controller
         if ($user->role === 'PARTNER') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Un partenaire ne peut pas modifier un client.'
+                'message' => 'Accès refusé. Un partenaire ne peut pas modifier un client.',
             ], 403);
         }
 
         if ($user->role === 'CUSTOMER') {
-            if ((int) $customer->id_users !== (int) $user->id) {
+            if ((int) $customer->user_id !== (int) $user->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès interdit. Vous ne pouvez modifier que votre propre profil.'
+                    'message' => 'Accès interdit. Vous ne pouvez modifier que votre propre profil.',
                 ], 403);
             }
         }
 
-        if (!in_array($user->role, ['ADMIN', 'CUSTOMER'])) {
+        if (! in_array($user->role, ['ADMIN', 'CUSTOMER'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé.'
+                'message' => 'Accès refusé.',
             ], 403);
         }
 
@@ -261,7 +261,7 @@ class CustomerController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Client mis à jour avec succès',
-            'data' => $customer
+            'data' => $customer,
         ]);
     }
 
@@ -273,17 +273,17 @@ class CustomerController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un administrateur peut supprimer un client.'
+                'message' => 'Accès refusé. Seul un administrateur peut supprimer un client.',
             ], 403);
         }
 
@@ -297,7 +297,7 @@ class CustomerController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Client supprimé avec succès'
+            'message' => 'Client supprimé avec succès',
         ]);
     }
 }

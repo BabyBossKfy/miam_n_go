@@ -11,11 +11,9 @@ class Review extends Model
 
     protected $table = 'reviews';
 
-    protected $primaryKey = 'id_reviews';
-
     protected $fillable = [
-        'id_customers',
-        'id_partners',
+        'customer_id',
+        'partner_id',
         'rating',
         'comment',
         'status',
@@ -31,11 +29,11 @@ class Review extends Model
 
     public function customer()
     {
-        return $this->belongsTo(Customer::class, 'id_customers', 'id_customers');
+        return $this->belongsTo(Customer::class, 'customer_id', 'id');
     }
 
     public function partner()
     {
-        return $this->belongsTo(Partner::class, 'id_partners', 'id_partners');
+        return $this->belongsTo(Partner::class, 'partner_id', 'id');
     }
 }

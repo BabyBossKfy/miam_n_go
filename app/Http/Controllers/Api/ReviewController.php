@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Review;
 use App\Models\Customer;
+use App\Models\Review;
 use Illuminate\Http\Request;
 
 class ReviewController extends Controller
@@ -19,13 +19,13 @@ class ReviewController extends Controller
             ->where('status', 'PUBLISHED');
 
         if ($request->filled('partner_id')) {
-            $query->where('id_partners', $request->partner_id);
+            $query->where('partner_id', $request->partner_id);
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Liste des avis récupérée avec succès',
-            'data' => $query->latest('created_at')->get()
+            'data' => $query->latest('created_at')->get(),
         ]);
     }
 
@@ -37,31 +37,31 @@ class ReviewController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         if ($user->role !== 'CUSTOMER') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé. Seul un client peut laisser un avis.'
+                'message' => 'Accès refusé. Seul un client peut laisser un avis.',
             ], 403);
         }
 
-        $customer = Customer::where('id_users', $user->id)->firstOrFail();
+        $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
         $request->validate([
-            'id_partners' => 'sometimes|nullable|exists:partners,id_partners',
+            'partner_id' => 'sometimes|nullable|exists:partners,id',
             'rating' => 'required|integer|min:1|max:5',
             'comment' => 'sometimes|nullable|string|max:2000',
         ]);
 
         $review = Review::create([
-            'id_customers' => $customer->id_customers,
-            'id_partners' => $request->id_partners,
+            'customer_id' => $customer->id,
+            'partner_id' => $request->partner_id,
             'rating' => $request->rating,
             'comment' => $request->comment,
             'status' => 'PUBLISHED',
@@ -74,7 +74,7 @@ class ReviewController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Avis publié avec succès',
-            'data' => $review
+            'data' => $review,
         ], 201);
     }
 
@@ -88,7 +88,7 @@ class ReviewController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Avis récupéré avec succès',
-            'data' => $review
+            'data' => $review,
         ]);
     }
 
@@ -101,10 +101,10 @@ class ReviewController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
@@ -118,12 +118,12 @@ class ReviewController extends Controller
                 'state' => 'sometimes|nullable|string|max:50',
             ]);
         } elseif ($user->role === 'CUSTOMER') {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
-            if ((int) $review->id_customers !== (int) $customer->id_customers) {
+            if ((int) $review->customer_id !== (int) $customer->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès refusé. Vous ne pouvez modifier que votre propre avis.'
+                    'message' => 'Accès refusé. Vous ne pouvez modifier que votre propre avis.',
                 ], 403);
             }
 
@@ -134,7 +134,7 @@ class ReviewController extends Controller
         } else {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé.'
+                'message' => 'Accès refusé.',
             ], 403);
         }
 
@@ -149,7 +149,7 @@ class ReviewController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Avis mis à jour avec succès',
-            'data' => $review
+            'data' => $review,
         ]);
     }
 
@@ -162,28 +162,28 @@ class ReviewController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Utilisateur non authentifié.'
+                'message' => 'Utilisateur non authentifié.',
             ], 401);
         }
 
         $review = Review::findOrFail($id);
 
         if ($user->role === 'CUSTOMER') {
-            $customer = Customer::where('id_users', $user->id)->firstOrFail();
+            $customer = Customer::where('user_id', $user->id)->firstOrFail();
 
-            if ((int) $review->id_customers !== (int) $customer->id_customers) {
+            if ((int) $review->customer_id !== (int) $customer->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Accès refusé. Vous ne pouvez supprimer que votre propre avis.'
+                    'message' => 'Accès refusé. Vous ne pouvez supprimer que votre propre avis.',
                 ], 403);
             }
         } elseif ($user->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Accès refusé.'
+                'message' => 'Accès refusé.',
             ], 403);
         }
 
@@ -195,7 +195,7 @@ class ReviewController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Avis supprimé avec succès'
+            'message' => 'Avis supprimé avec succès',
         ]);
     }
 }

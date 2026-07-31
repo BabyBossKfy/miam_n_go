@@ -11,13 +11,11 @@ class DeliveryDetail extends Model
 
     protected $table = 'delivery_details';
 
-    protected $primaryKey = 'id_delivery_details';
-
     protected $fillable = [
         'product',
         'status',
         'state',
-        'id_delivery',
+        'delivery_id',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -25,6 +23,6 @@ class DeliveryDetail extends Model
 
     public function delivery()
     {
-        return $this->belongsTo(Delivery::class, 'id_delivery', 'id_delivery');
+        return $this->belongsTo(Delivery::class, 'delivery_id', 'id');
     }
 }

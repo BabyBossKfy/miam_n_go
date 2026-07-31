@@ -2,21 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\Concerns\HasSlug;
-use App\Models\Category;
-use App\Models\Partner;
-use App\Models\OrderDetail;
 
 class Product extends Model
 {
-    use SoftDeletes;
     use HasSlug;
+    use SoftDeletes;
 
     protected $table = 'products';
-
-    protected $primaryKey = 'id_products';
 
     protected $fillable = [
         'label_products',
@@ -25,8 +20,8 @@ class Product extends Model
         'price',
         'is_special',
         'state',
-        'id_partners',
-        'id_category',
+        'partner_id',
+        'category_id',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -48,16 +43,16 @@ class Product extends Model
 
     public function category()
     {
-        return $this->belongsTo(Category::class, 'id_category', 'id_category');
+        return $this->belongsTo(Category::class, 'category_id', 'id');
     }
 
     public function partner()
     {
-        return $this->belongsTo(Partner::class, 'id_partners', 'id_partners');
+        return $this->belongsTo(Partner::class, 'partner_id', 'id');
     }
 
     public function orderDetails()
     {
-        return $this->hasMany(OrderDetail::class, 'id_products', 'id_products');
+        return $this->hasMany(OrderDetail::class, 'product_id', 'id');
     }
 }

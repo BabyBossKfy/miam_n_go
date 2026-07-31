@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('partners', function (Blueprint $table) {
-            $table->bigIncrements('id_partners');
+            $table->bigIncrements('id');
 
             $table->string('label_partners', 250);
             $table->string('state', 50)->nullable();

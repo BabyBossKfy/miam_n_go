@@ -11,8 +11,6 @@ class Order extends Model
 
     protected $table = 'orders';
 
-    protected $primaryKey = 'id_orders';
-
     protected $fillable = [
         'reference',
         'price',
@@ -20,7 +18,7 @@ class Order extends Model
         'status_delivery',
         'status_payment',
         'state',
-        'id_customers',
+        'customer_id',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -28,21 +26,21 @@ class Order extends Model
 
     public function customer()
     {
-        return $this->belongsTo(Customer::class, 'id_customers', 'id_customers');
+        return $this->belongsTo(Customer::class, 'customer_id', 'id');
     }
 
     public function orderDetails()
     {
-        return $this->hasMany(OrderDetail::class, 'id_orders', 'id_orders');
+        return $this->hasMany(OrderDetail::class, 'order_id', 'id');
     }
 
     public function payments()
     {
-        return $this->hasMany(Payment::class, 'id_orders', 'id_orders');
+        return $this->hasMany(Payment::class, 'order_id', 'id');
     }
 
     public function deliveries()
     {
-        return $this->hasMany(Delivery::class, 'id_orders', 'id_orders');
+        return $this->hasMany(Delivery::class, 'order_id', 'id');
     }
 }

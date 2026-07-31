@@ -11,20 +11,20 @@ return new class extends Migration
         Schema::create('partner_users', function (Blueprint $table) {
             $table->id();
 
-            $table->unsignedBigInteger('id_users');
-            $table->unsignedBigInteger('id_partners');
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('partner_id');
 
             $table->string('state', 50)->default('ACTIVE');
 
             $table->timestamps();
 
-            $table->foreign('id_users')
+            $table->foreign('user_id')
                 ->references('id')
                 ->on('users')
                 ->cascadeOnDelete();
 
-            $table->foreign('id_partners')
-                ->references('id_partners')
+            $table->foreign('partner_id')
+                ->references('id')
                 ->on('partners')
                 ->cascadeOnDelete();
         });
