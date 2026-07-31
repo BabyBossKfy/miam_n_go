@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\ReviewController;
 
 /*
 |--------------------------------------------------------------------------
@@ -48,6 +49,11 @@ Route::apiResource('partners', PartnerController::class)->only([
 ]);
 
 Route::apiResource('products', ProductController::class)->only([
+    'index',
+    'show'
+]);
+
+Route::apiResource('reviews', ReviewController::class)->only([
     'index',
     'show'
 ]);
@@ -100,6 +106,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('orders', OrderController::class);
     Route::apiResource('payments', PaymentController::class);
     Route::apiResource('deliveries', DeliveryController::class);
+
+    Route::apiResource('reviews', ReviewController::class)->except([
+        'index',
+        'show'
+    ]);
 
     /*
     |--------------------------------------------------------------------------

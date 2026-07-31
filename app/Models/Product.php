@@ -19,12 +19,17 @@ class Product extends Model
     protected $fillable = [
         'label_products',
         'price',
+        'is_special',
         'state',
         'id_partners',
         'id_category',
         'created_by',
         'updated_by',
         'deleted_by',
+    ];
+
+    protected $casts = [
+        'is_special' => 'boolean',
     ];
 
     public function category()
