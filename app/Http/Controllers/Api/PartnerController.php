@@ -26,11 +26,17 @@ class PartnerController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'label_partners' => 'required|string|max:250'
+            'label_partners' => 'required|string|max:250',
+            'image' => 'sometimes|nullable|image|max:4096',
         ]);
+
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('partners', 'public')
+            : null;
 
         $partner = Partner::create([
             'label_partners' => $request->label_partners,
+            'image' => $imagePath,
             'state' => $request->state ?? 'ACTIVE',
             'created_by' => $request->user()->email,
         ]);
@@ -66,10 +72,21 @@ class PartnerController extends Controller
         $request->validate([
             'label_partners' => 'sometimes|required|string|max:250',
             'state' => 'sometimes|nullable|string|max:50',
+            'image' => 'sometimes|nullable|image|max:4096',
         ]);
+
+        $imagePath = $partner->getRawOriginal('image');
+
+        if ($request->hasFile('image')) {
+            if ($imagePath) {
+                \Storage::disk('public')->delete($imagePath);
+            }
+            $imagePath = $request->file('image')->store('partners', 'public');
+        }
 
         $partner->update([
             'label_partners' => $request->label_partners ?? $partner->label_partners,
+            'image' => $imagePath,
             'state' => $request->state ?? $partner->state,
             'updated_by' => $request->user()->email,
         ]);

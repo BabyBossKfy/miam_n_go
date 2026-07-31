@@ -18,6 +18,7 @@ class Product extends Model
 
     protected $fillable = [
         'label_products',
+        'image',
         'price',
         'state',
         'id_partners',
@@ -26,6 +27,11 @@ class Product extends Model
         'updated_by',
         'deleted_by',
     ];
+
+    public function getImageAttribute($value)
+    {
+        return $value ? \Storage::disk('public')->url($value) : null;
+    }
 
     public function category()
     {
