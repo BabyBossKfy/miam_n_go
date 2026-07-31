@@ -10,15 +10,29 @@ class ProductController extends Controller
 {
     /**
      * Catalogue public : tout le monde peut voir les produits actifs.
+     * Filtres optionnels : partner_id, category_id, is_special.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $query = Product::with('category', 'partner')
+            ->where('state', 'ACTIVE');
+
+        if ($request->filled('partner_id')) {
+            $query->where('id_partners', $request->partner_id);
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('id_category', $request->category_id);
+        }
+
+        if ($request->has('is_special')) {
+            $query->where('is_special', $request->boolean('is_special'));
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Liste des produits récupérée avec succès',
-            'data' => Product::with('category', 'partner')
-                ->where('state', 'ACTIVE')
-                ->get()
+            'data' => $query->get()
         ]);
     }
 
@@ -93,6 +107,7 @@ class ProductController extends Controller
             'id_category' => 'required|exists:category,id_category',
             'id_partners' => 'required|exists:partners,id_partners',
             'image' => 'sometimes|nullable|image|max:4096',
+            'is_special' => 'sometimes|boolean',
         ]);
 
         if ($user->role === 'PARTNER') {
@@ -116,6 +131,7 @@ class ProductController extends Controller
             'label_products' => $request->label_products,
             'image' => $imagePath,
             'price' => $request->price,
+            'is_special' => $request->boolean('is_special'),
             'id_category' => $request->id_category,
             'id_partners' => $request->id_partners,
             'state' => $request->state ?? 'ACTIVE',
@@ -188,6 +204,7 @@ class ProductController extends Controller
             'id_partners' => 'sometimes|required|exists:partners,id_partners',
             'state' => 'sometimes|nullable|string|max:50',
             'image' => 'sometimes|nullable|image|max:4096',
+            'is_special' => 'sometimes|boolean',
         ]);
 
         if ($user->role === 'PARTNER' && $request->has('id_partners')) {
@@ -216,6 +233,7 @@ class ProductController extends Controller
             'label_products' => $request->label_products ?? $product->label_products,
             'image' => $imagePath,
             'price' => $request->price ?? $product->price,
+            'is_special' => $request->has('is_special') ? $request->boolean('is_special') : $product->is_special,
             'id_category' => $request->id_category ?? $product->id_category,
             'id_partners' => $request->id_partners ?? $product->id_partners,
             'state' => $request->state ?? $product->state,
