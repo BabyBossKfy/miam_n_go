@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasSlug;
 use App\Models\Product;
 use App\Models\User;
 
 class Partner extends Model
 {
     use SoftDeletes;
+    use HasSlug;
 
     protected $table = 'partners';
 
@@ -18,6 +20,7 @@ class Partner extends Model
     protected $fillable = [
         'label_partners',
         'image',
+        'slug',
         'state',
         'created_by',
         'updated_by',
@@ -27,6 +30,11 @@ class Partner extends Model
     public function getImageAttribute($value)
     {
         return $value ? \Storage::disk('public')->url($value) : null;
+    }
+
+    public function slugSourceField(): string
+    {
+        return 'label_partners';
     }
 
     public function users()

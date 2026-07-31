@@ -49,11 +49,11 @@ class PartnerController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified resource (par ID ou par slug).
      */
     public function show(string $id)
     {
-        $partner = Partner::with('products')->findOrFail($id);
+        $partner = Partner::findByIdOrSlugOrFail($id)->load('products');
 
         return response()->json([
             'success' => true,
@@ -67,7 +67,7 @@ class PartnerController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $partner = Partner::findOrFail($id);
+        $partner = Partner::findByIdOrSlugOrFail($id);
 
         $request->validate([
             'label_partners' => 'sometimes|required|string|max:250',
@@ -103,7 +103,7 @@ class PartnerController extends Controller
      */
     public function destroy(Request $request, string $id)
     {
-        $partner = Partner::findOrFail($id);
+        $partner = Partner::findByIdOrSlugOrFail($id);
 
         $partner->update([
             'deleted_by' => $request->user()->email,

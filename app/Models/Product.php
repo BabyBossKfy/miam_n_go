@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasSlug;
 use App\Models\Category;
 use App\Models\Partner;
 use App\Models\OrderDetail;
@@ -11,6 +12,7 @@ use App\Models\OrderDetail;
 class Product extends Model
 {
     use SoftDeletes;
+    use HasSlug;
 
     protected $table = 'products';
 
@@ -19,6 +21,7 @@ class Product extends Model
     protected $fillable = [
         'label_products',
         'image',
+        'slug',
         'price',
         'state',
         'id_partners',
@@ -31,6 +34,11 @@ class Product extends Model
     public function getImageAttribute($value)
     {
         return $value ? \Storage::disk('public')->url($value) : null;
+    }
+
+    public function slugSourceField(): string
+    {
+        return 'label_products';
     }
 
     public function category()
