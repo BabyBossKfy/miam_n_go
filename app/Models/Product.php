@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasSlug;
 use App\Models\Category;
 use App\Models\Partner;
 use App\Models\OrderDetail;
@@ -11,6 +12,7 @@ use App\Models\OrderDetail;
 class Product extends Model
 {
     use SoftDeletes;
+    use HasSlug;
 
     protected $table = 'products';
 
@@ -18,6 +20,7 @@ class Product extends Model
 
     protected $fillable = [
         'label_products',
+        'slug',
         'price',
         'state',
         'id_partners',
@@ -26,6 +29,11 @@ class Product extends Model
         'updated_by',
         'deleted_by',
     ];
+
+    public function slugSourceField(): string
+    {
+        return 'label_products';
+    }
 
     public function category()
     {

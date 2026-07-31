@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasSlug;
 use App\Models\Product;
 use App\Models\User;
 
 class Partner extends Model
 {
     use SoftDeletes;
+    use HasSlug;
 
     protected $table = 'partners';
 
@@ -17,11 +19,17 @@ class Partner extends Model
 
     protected $fillable = [
         'label_partners',
+        'slug',
         'state',
         'created_by',
         'updated_by',
         'deleted_by',
     ];
+
+    public function slugSourceField(): string
+    {
+        return 'label_partners';
+    }
 
     public function users()
     {

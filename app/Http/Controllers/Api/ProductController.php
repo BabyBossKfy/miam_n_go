@@ -124,11 +124,11 @@ class ProductController extends Controller
     }
 
     /**
-     * Voir un produit spécifique.
+     * Voir un produit spécifique (par ID ou par slug).
      */
     public function show(string $id)
     {
-        $product = Product::with('category', 'partner')->findOrFail($id);
+        $product = Product::findByIdOrSlugOrFail($id)->load('category', 'partner');
 
         return response()->json([
             'success' => true,
@@ -160,7 +160,7 @@ class ProductController extends Controller
             ], 403);
         }
 
-        $product = Product::findOrFail($id);
+        $product = Product::findByIdOrSlugOrFail($id);
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
@@ -235,7 +235,7 @@ class ProductController extends Controller
             ], 403);
         }
 
-        $product = Product::findOrFail($id);
+        $product = Product::findByIdOrSlugOrFail($id);
 
         if ($user->role === 'PARTNER') {
             $partnerIds = $user->partners()
